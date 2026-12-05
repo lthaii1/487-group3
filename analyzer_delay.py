@@ -98,6 +98,7 @@ def optimize_with_gurobi(sat_pos_cbf, dis, initial_guess, timelimit, ue_num):
     model.setParam('Heuristics', 0.5)  
     model.setParam('FeasibilityTol', 1e-3)   
     model.setParam('OptimalityTol', 1e-3)  
+    model.setParam('OutputFlag', 0)
 
     bounds = [-6379, 6379]
 
@@ -170,7 +171,7 @@ def get_pos(trace, est_ue_loc_file, ue_pos, ue_pos_cbf, ue_idx, timelimit, ue_nu
 
 def main(ue_num, interval, samples):
     timelimit = 180 # seconds, timeout for solver
-    ue_loc, ue_loc_cbf = get_ue_loc(f'examples/ue_loc_{ue_num}_interval_{interval}_samples_{samples}.csv')
+    ue_loc, ue_loc_cbf = get_ue_loc(f'inputs/ue_loc_{ue_num}_interval_{interval}_samples_{samples}.csv')
     trace_file = f'examples/trace_delay_{ue_num}_interval_{interval}_samples_{samples}.csv'
     est_ue_loc_file = f'examples/result_delay_{ue_num}_interval_{interval}_samples_{samples}.csv'
     
