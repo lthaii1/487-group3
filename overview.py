@@ -18,7 +18,7 @@ def print_average_diffs(ue_num, interval, samples):
 
 if __name__ == "__main__":
     # set the number of users
-    ue_num = 1
+    ue_num = 7
     # set the interval of ghost calls
     interval = 60
     #set the number of samples
