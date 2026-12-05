@@ -124,7 +124,7 @@ def gen_trace(ue_loc_file, ue_num, interval, duration, tle_file, tle_type, sampl
 
 def main(ue_num, interval, samples):
     # set the user location file
-    ue_loc_file = f'examples/ue_loc_{ue_num}_interval_{interval}_samples_{samples}.csv'
+    ue_loc_file = f'inputs/ue_loc_{ue_num}_interval_{interval}_samples_{samples}.csv'
     if not os.path.exists(ue_loc_file): gen_loc(ue_loc_file=ue_loc_file, ue_num=ue_num)
 
     tle_type = 2 # use DTC satellites only

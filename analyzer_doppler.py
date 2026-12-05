@@ -176,7 +176,7 @@ def get_pos(trace, est_ue_loc_file, ue_pos, ue_pos_cbf, ue_idx, timelimit, ue_nu
 def main(ue_num, interval, samples):
     timelimit = 180 # seconds, timeout for solver
     
-    ue_loc, ue_loc_cbf = get_ue_loc(f'examples/ue_loc_{ue_num}_interval_{interval}_samples_{samples}.csv')
+    ue_loc, ue_loc_cbf = get_ue_loc(f'inputs/ue_loc_{ue_num}_interval_{interval}_samples_{samples}.csv')
     trace_file = f'examples/trace_doppler_{ue_num}_interval_{interval}_samples_{samples}.csv'
     est_ue_loc_file = f'examples/result_doppler_{ue_num}_interval_{interval}_samples_{samples}.csv'
     
