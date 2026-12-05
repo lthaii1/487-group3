@@ -92,10 +92,27 @@ def gen_trace(ue_loc_file, ue_num, interval, duration, tle_file, tle_type, sampl
             latencies.append(latency)   
         latencies = np.array(latencies)
         # select the nearest satellite to offer service
-        connected_sat = latencies.argmin(axis=0)    
+        connected_sat_min = latencies.argmin(axis=0)
+        farthest_delay = 0
+        # get max delay possible before going over horizon
+        for s in sats_info:
+            height = s['alt']
+            earth_rad = 6371 # km
+            curr_delay = np.max((np.sqrt(pow((earth_rad + height),2) - pow(earth_rad,2))) / light_speed)
+            farthest_delay = max(curr_delay, farthest_delay)
+
+        # remove sats that have greater delay than possible
+        new_latencies = latencies
+        for i in range(new_latencies.shape[0]):
+            for j in range(new_latencies.shape[1]):
+                delay = new_latencies[i][j]
+                if delay > farthest_delay:
+                    new_latencies[i][j] = -math.inf
+
+        connected_sat_max = new_latencies.argmax(axis=0)
         
         for time_idx in range(duration//interval):
-            s = connected_sat[time_idx]
+            s = connected_sat_min[time_idx]
             x = sats_info[s]['cbf'][time_idx][0]
             y = sats_info[s]['cbf'][time_idx][1]
             z = sats_info[s]['cbf'][time_idx][2]
