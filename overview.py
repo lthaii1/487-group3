@@ -14,7 +14,16 @@ def print_average_diffs(ue_num, interval, samples):
     doppler_csv = pd.read_csv(f'examples/result_doppler_{ue_num}_interval_{interval}_samples_{samples}.csv')
     print(f'Doppler average distance difference: {pd.to_numeric(doppler_csv['difdis'], errors='coerce')[::2].sum()/ue_num}')
 
-
+def print_coords(ue_num, interval, samples):
+    real_cords = pd.read_csv(f'inputs/ue_loc_{ue_num}_interval_{interval}_samples_{samples}.csv')
+    for method in ['delay', 'delta_delay', 'doppler']:
+        result = pd.read_csv(f'examples/result_{method}_{ue_num}_interval_{interval}_samples_{samples}.csv')
+        result = result[result['lat'] != 'lat']
+        result = result.astype({'lat': float, 'lon': float, 'ue_idx': float})
+        print(f"\n{method}")
+        for _, r in result.iterrows():
+            i = int(r['ue_idx'])
+            print(f"Victim {i+1}: estimated ({r['lat']}, {r['lon']})   real ({real_cords['lat'][i]}, {real_cords['lon'][i]})")   
 
 if __name__ == "__main__":
     # set the number of users
@@ -37,6 +46,7 @@ if __name__ == "__main__":
     print('\n\n\n\n')
 
     print_average_diffs(ue_num, interval, samples)
+    print_coords(ue_num, interval, samples)
 
     print('Remember to delete old files or there will be issues')
 
