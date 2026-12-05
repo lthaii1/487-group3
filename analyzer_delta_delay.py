@@ -97,7 +97,8 @@ def optimize_with_gurobi(sat_pos_cbf, delta_dis, initial_guess, timelimit, ue_nu
     model.setParam('Threads', 0)      
     model.setParam('Heuristics', 0.5) 
     model.setParam('FeasibilityTol', 1e-3)  
-    model.setParam('OptimalityTol', 1e-3)  
+    model.setParam('OptimalityTol', 1e-3) 
+    model.setParam('OutputFlag', 0) 
 
     xbounds = [-6379, 6379]
     ybounds = [-6379, 6379]

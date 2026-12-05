@@ -101,6 +101,7 @@ def optimize_with_gurobi(sat_pos_cbf, initial_guess, sat_vel, doppler, freq, tim
     model.setParam('Heuristics', 0.5) 
     model.setParam('FeasibilityTol', 1e-3) 
     model.setParam('OptimalityTol', 1e-3)  
+    model.setParam('OutputFlag', 0)
 
     bounds = [-6379, 6379]
 
