@@ -138,6 +138,35 @@ def gen_trace(ue_loc_file, ue_num, interval, duration, tle_file, tle_type, sampl
     trace_doppler = pd.DataFrame(trace_doppler, columns=['x','y','z','vx','vy','vz','freq','doppler'])
     trace_doppler.to_csv(f'examples/trace_doppler_{ue_num}_interval_{interval}_samples_{samples}.csv', index=False)
 
+    # connect_sat_max version
+    for time_idx in range(duration//interval):
+            s = connected_sat_max[time_idx]
+            x = sats_info[s]['cbf'][time_idx][0]
+            y = sats_info[s]['cbf'][time_idx][1]
+            z = sats_info[s]['cbf'][time_idx][2]
+            delay = latencies[s][time_idx]
+            vx = sats_info[s]['vel'][time_idx][0]
+            vy = sats_info[s]['vel'][time_idx][1]
+            vz = sats_info[s]['vel'][time_idx][2]
+            freq = 1622000000 # set frequency
+            dop = sum(sats_info[s]['vel'][time_idx]*(ue_cbf-sats_info[s]['cbf'][time_idx])*freq/(delay*light_speed*light_speed*1e3)) 
+    
+            # simulate random systematic error 
+            delay = delay * (1+ random.uniform(-0.05, 0.05)/100)
+            dop = dop * (1+ random.uniform(-0.05, 0.05)/100)
+            
+            if time_idx>0:
+                trace_delta_delay.append([trace_delay[-1][0],trace_delay[-1][1],trace_delay[-1][2],x,y,z,delay-trace_delay[-1][3]])
+            trace_delay.append([x,y,z,delay])
+            trace_doppler.append([x,y,z,vx,vy,vz,freq,dop])
+    trace_delay = pd.DataFrame(trace_delay, columns=['x','y','z','delay'])
+    trace_delay.to_csv(f'examples/trace_delay_{ue_num}_interval_{interval}_samples_{samples}.csv', index=False)
+    trace_delta_delay = pd.DataFrame(trace_delta_delay, columns=['x1','y1','z1','x2','y2','z2','delta'])
+    trace_delta_delay.to_csv(f'examples/trace_delta_delay_{ue_num}_interval_{interval}_samples_{samples}.csv', index=False)
+    trace_doppler = pd.DataFrame(trace_doppler, columns=['x','y','z','vx','vy','vz','freq','doppler'])
+    trace_doppler.to_csv(f'examples/trace_doppler_{ue_num}_interval_{interval}_samples_{samples}.csv', index=False)
+
+        
 
 def main(ue_num, interval, samples):
     # set the user location file
