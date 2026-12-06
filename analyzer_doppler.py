@@ -174,17 +174,17 @@ def get_pos(trace, est_ue_loc_file, ue_pos, ue_pos_cbf, ue_idx, timelimit, ue_nu
 
 
 
-def main(ue_num, interval, samples):
+def main(ue_num, interval, samples,tag=""):
     timelimit = 180 # seconds, timeout for solver
     
     ue_loc, ue_loc_cbf = get_ue_loc(f'inputs/ue_loc_{ue_num}_interval_{interval}_samples_{samples}.csv')
-    trace_file = f'examples/trace_doppler_{ue_num}_interval_{interval}_samples_{samples}.csv'
-    est_ue_loc_file = f'examples/result_doppler_{ue_num}_interval_{interval}_samples_{samples}.csv'
+    trace_file = f'examples/trace_doppler{tag}_{ue_num}_interval_{interval}_samples_{samples}.csv'
+    est_ue_loc_file = f'examples/result_doppler{tag}_{ue_num}_interval_{interval}_samples_{samples}.csv'
     
     trace = pd.read_csv(trace_file)
     l = len(trace)//ue_num
 
-    pool = mp.Pool(processes=mp.cpu_count()) 
+    #pool = mp.Pool(processes=mp.cpu_count()) 
     
     tasks = []
     for ue_idx in range(ue_num):
@@ -193,7 +193,7 @@ def main(ue_num, interval, samples):
         task = get_pos(trace.loc[l*ue_idx:l*(ue_idx+1)-1], est_ue_loc_file, ue_pos, ue_pos_cbf, ue_idx, timelimit, ue_num)
         tasks.append(task)
 
-    return pool.map_async(get_pos, tasks)
+    #return pool.map_async(get_pos, tasks)
 
 if __name__ == "__main__":
     
