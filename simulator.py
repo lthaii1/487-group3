@@ -138,6 +138,12 @@ def gen_trace(ue_loc_file, ue_num, interval, duration, tle_file, tle_type, sampl
     trace_doppler = pd.DataFrame(trace_doppler, columns=['x','y','z','vx','vy','vz','freq','doppler'])
     trace_doppler.to_csv(f'examples/trace_doppler_{ue_num}_interval_{interval}_samples_{samples}.csv', index=False)
 
+
+
+
+    trace_delay_max = []
+    trace_delta_delay_max = []
+    trace_doppler_max = []
     # connect_sat_max version
     for time_idx in range(duration//interval):
             s = connected_sat_max[time_idx]
@@ -156,15 +162,16 @@ def gen_trace(ue_loc_file, ue_num, interval, duration, tle_file, tle_type, sampl
             dop = dop * (1+ random.uniform(-0.05, 0.05)/100)
             
             if time_idx>0:
-                trace_delta_delay.append([trace_delay[-1][0],trace_delay[-1][1],trace_delay[-1][2],x,y,z,delay-trace_delay[-1][3]])
-            trace_delay.append([x,y,z,delay])
-            trace_doppler.append([x,y,z,vx,vy,vz,freq,dop])
-    trace_delay = pd.DataFrame(trace_delay, columns=['x','y','z','delay'])
-    trace_delay.to_csv(f'examples/trace_delay_{ue_num}_interval_{interval}_samples_{samples}.csv', index=False)
-    trace_delta_delay = pd.DataFrame(trace_delta_delay, columns=['x1','y1','z1','x2','y2','z2','delta'])
-    trace_delta_delay.to_csv(f'examples/trace_delta_delay_{ue_num}_interval_{interval}_samples_{samples}.csv', index=False)
-    trace_doppler = pd.DataFrame(trace_doppler, columns=['x','y','z','vx','vy','vz','freq','doppler'])
-    trace_doppler.to_csv(f'examples/trace_doppler_{ue_num}_interval_{interval}_samples_{samples}.csv', index=False)
+                trace_delta_delay_max.append([trace_delay_max[-1][0],trace_delay_max[-1][1],trace_delay_max[-1][2],x,y,z,delay-trace_delay_max[-1][3]])
+            trace_delay_max.append([x,y,z,delay])
+            trace_doppler_max.append([x,y,z,vx,vy,vz,freq,dop])
+
+    trace_delay_max = pd.DataFrame(trace_delay_max, columns=['x','y','z','delay'])
+    trace_delay_max.to_csv(f'examples/trace_delay_max_{ue_num}_interval_{interval}_samples_{samples}.csv', index=False)
+    trace_delta_delay_max = pd.DataFrame(trace_delta_delay_max, columns=['x1','y1','z1','x2','y2','z2','delta'])
+    trace_delta_delay_max.to_csv(f'examples/trace_delta_delay_max_{ue_num}_interval_{interval}_samples_{samples}.csv', index=False)
+    trace_doppler_max = pd.DataFrame(trace_doppler_max, columns=['x','y','z','vx','vy','vz','freq','doppler'])
+    trace_doppler_max.to_csv(f'examples/trace_doppler_max_{ue_num}_interval_{interval}_samples_{samples}.csv', index=False)
 
         
 
