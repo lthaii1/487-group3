@@ -14,6 +14,9 @@ import sys
 
 
 light_speed = 299.792458 # km/ms
+earth_rad = 6371 # km
+victim_velocity = 0.05 #km/s
+direction = 90.0 # angle -> east
 
 def read_tle(filename, tle_type):
     '''
@@ -82,6 +85,11 @@ def gen_trace(ue_loc_file, ue_num, interval, duration, tle_file, tle_type, sampl
     trace_delay = []
     trace_delta_delay = []
     trace_doppler = []
+
+    trace_delay_max = []
+    trace_delta_delay_max = []
+    trace_doppler_max = []
+    
     for ue_idx in range(ue_num):
         ue_cbf = wgs84.latlon(ue_locs['lat'][ue_idx], ue_locs['lon'][ue_idx], 0).itrs_xyz.km
 
@@ -97,7 +105,6 @@ def gen_trace(ue_loc_file, ue_num, interval, duration, tle_file, tle_type, sampl
         # get max delay possible before going over horizon
         for s in sats_info:
             height = s['alt']
-            earth_rad = 6371 # km
             curr_delay = np.max((np.sqrt(pow((earth_rad + height),2) - pow(earth_rad,2))) / light_speed)
             farthest_delay = max(curr_delay, farthest_delay)
 
@@ -110,61 +117,127 @@ def gen_trace(ue_loc_file, ue_num, interval, duration, tle_file, tle_type, sampl
                     new_latencies[i][j] = -math.inf
 
         connected_sat_max = new_latencies.argmax(axis=0)
+
+        # victim starting position
+        start_lat = ue_locs['lat'][ue_idx]
+        start_lon = ue_locs['lon'][ue_idx]
         
         for time_idx in range(duration//interval):
+
+            delta = time_idx * interval
+            total_distance = (victim_velocity * delta) * math.sin(math.radians(direction))
+
+            new_lon = start_lon + (total_distance / (earth_rad * math.cos(math.radians(start_lat)))) * (180 / math.pi)
+            new_lat = start_lat # only moving east
+
+            # convert to xyz coords
+            ue_cbf = wgs84.latlon(new_lat, new_lon, 0).itrs_xyz.km
+
+            updated_latencies = []
+            for idx in range(len(sats_info)):
+                dis = cal_dis(sats_info[idx]['cbf'], ue_cbf)
+                latency = dis/light_speed # ms
+                updated_latencies.append(latency)
+            updated_latencies = np.array(updated_latencies) 
+
+            connected_sat_min = updated_latencies.argmin(axis=0)
             s = connected_sat_min[time_idx]
+
+            #computing east and north vectors
+            east_vec = [-math.sin(math.radians(new_lon)), math.cos(math.radians(new_lon)), 0]
+            north_vec = [-math.sin(math.radians(new_lat))*math.cos(math.radians(new_lon)), -math.sin(math.radians(new_lat))*math.sin(math.radians(new_lon)),math.cos(math.radians(new_lat))]
+
+            # veclocity accounted with direction
+            velocity_vec = [(victim_velocity * math.sin(math.radians(direction)) * east_vec[0]) + (victim_velocity * math.cos(math.radians(direction)) * north_vec[0]),
+                            (victim_velocity * math.sin(math.radians(direction)) * east_vec[1]) + (victim_velocity * math.cos(math.radians(direction)) * north_vec[1]),
+                            (victim_velocity * math.sin(math.radians(direction)) * east_vec[2]) + (victim_velocity * math.cos(math.radians(direction)) * north_vec[2])]
+
             x = sats_info[s]['cbf'][time_idx][0]
             y = sats_info[s]['cbf'][time_idx][1]
             z = sats_info[s]['cbf'][time_idx][2]
-            delay = latencies[s][time_idx]
+            delay = updated_latencies[s][time_idx]
             vx = sats_info[s]['vel'][time_idx][0]
             vy = sats_info[s]['vel'][time_idx][1]
             vz = sats_info[s]['vel'][time_idx][2]
             freq = 1622000000 # set frequency
-            dop = sum(sats_info[s]['vel'][time_idx]*(ue_cbf-sats_info[s]['cbf'][time_idx])*freq/(delay*light_speed*light_speed*1e3)) 
+            dop = sum((sats_info[s]['vel'][time_idx] - velocity_vec)*(ue_cbf-sats_info[s]['cbf'][time_idx])*freq/(delay*light_speed*light_speed*1e3)) 
 
             # simulate random systematic error 
             delay = delay * (1+ random.uniform(-0.05, 0.05)/100)
+            
             dop = dop * (1+ random.uniform(-0.05, 0.05)/100)
         
             if time_idx>0:
                 trace_delta_delay.append([trace_delay[-1][0],trace_delay[-1][1],trace_delay[-1][2],x,y,z,delay-trace_delay[-1][3]])
             trace_delay.append([x,y,z,delay])
             trace_doppler.append([x,y,z,vx,vy,vz,freq,dop])
-    trace_delay = pd.DataFrame(trace_delay, columns=['x','y','z','delay'])
-    trace_delay.to_csv(f'examples/trace_delay_{ue_num}_interval_{interval}_samples_{samples}.csv', index=False)
-    trace_delta_delay = pd.DataFrame(trace_delta_delay, columns=['x1','y1','z1','x2','y2','z2','delta'])
-    trace_delta_delay.to_csv(f'examples/trace_delta_delay_{ue_num}_interval_{interval}_samples_{samples}.csv', index=False)
-    trace_doppler = pd.DataFrame(trace_doppler, columns=['x','y','z','vx','vy','vz','freq','doppler'])
-    trace_doppler.to_csv(f'examples/trace_doppler_{ue_num}_interval_{interval}_samples_{samples}.csv', index=False)
 
+        # connect_sat_max version
+        for time_idx in range(duration//interval):
 
+                delta = time_idx * interval
+                total_distance = (victim_velocity * delta) * math.sin(math.radians(direction))
+                
+                new_lon = start_lon + (total_distance / (earth_rad * math.cos(math.radians(start_lat)))) * (180 / math.pi)
+                new_lat = start_lat # only moving east
+                
+                # convert to xyz coords
+                ue_cbf = wgs84.latlon(new_lat, new_lon, 0).itrs_xyz.km
+                
+                updated_latencies = []
+                for idx in range(len(sats_info)):
+                    dis = cal_dis(sats_info[idx]['cbf'], ue_cbf)
+                    latency = dis/light_speed # ms
+                    updated_latencies.append(latency)
+                updated_latencies = np.array(updated_latencies) 
 
-
-    trace_delay_max = []
-    trace_delta_delay_max = []
-    trace_doppler_max = []
-    # connect_sat_max version
-    for time_idx in range(duration//interval):
-            s = connected_sat_max[time_idx]
-            x = sats_info[s]['cbf'][time_idx][0]
-            y = sats_info[s]['cbf'][time_idx][1]
-            z = sats_info[s]['cbf'][time_idx][2]
-            delay = latencies[s][time_idx]
-            vx = sats_info[s]['vel'][time_idx][0]
-            vy = sats_info[s]['vel'][time_idx][1]
-            vz = sats_info[s]['vel'][time_idx][2]
-            freq = 1622000000 # set frequency
-            dop = sum(sats_info[s]['vel'][time_idx]*(ue_cbf-sats_info[s]['cbf'][time_idx])*freq/(delay*light_speed*light_speed*1e3)) 
-    
-            # simulate random systematic error 
-            delay = delay * (1+ random.uniform(-0.05, 0.05)/100)
-            dop = dop * (1+ random.uniform(-0.05, 0.05)/100)
-            
-            if time_idx>0:
-                trace_delta_delay_max.append([trace_delay_max[-1][0],trace_delay_max[-1][1],trace_delay_max[-1][2],x,y,z,delay-trace_delay_max[-1][3]])
-            trace_delay_max.append([x,y,z,delay])
-            trace_doppler_max.append([x,y,z,vx,vy,vz,freq,dop])
+                farthest_delay = 0
+                # get max delay possible before going over horizon
+                for s in sats_info:
+                    height = s['alt']
+                    curr_delay = np.max((np.sqrt(pow((earth_rad + height),2) - pow(earth_rad,2))) / light_speed)
+                    farthest_delay = max(curr_delay, farthest_delay)
+                
+                # remove sats that have greater delay than possible
+                new_latencies = updated_latencies
+                for i in range(new_latencies.shape[0]):
+                    for j in range(new_latencies.shape[1]):
+                        delay = new_latencies[i][j]
+                        if delay > farthest_delay:
+                            new_latencies[i][j] = -math.inf
+                
+                connected_sat_max = new_latencies.argmax(axis=0)
+                
+                s = connected_sat_max[time_idx]
+                
+                #computing east and north vectors
+                east_vec = [-math.sin(math.radians(new_lon)), math.cos(math.radians(new_lon)), 0]
+                north_vec = [-math.sin(math.radians(new_lat))*math.cos(math.radians(new_lon)), -math.sin(math.radians(new_lat))*math.sin(math.radians(new_lon)),math.cos(math.radians(new_lat))]
+                
+                # veclocity accounted with direction
+                velocity_vec = [(victim_velocity * math.sin(math.radians(direction)) * east_vec[0]) + (victim_velocity * math.cos(math.radians(direction)) * north_vec[0]),
+                                (victim_velocity * math.sin(math.radians(direction)) * east_vec[1]) + (victim_velocity * math.cos(math.radians(direction)) * north_vec[1]),
+                                (victim_velocity * math.sin(math.radians(direction)) * east_vec[2]) + (victim_velocity * math.cos(math.radians(direction)) * north_vec[2])]
+                
+                s = connected_sat_max[time_idx]
+                x = sats_info[s]['cbf'][time_idx][0]
+                y = sats_info[s]['cbf'][time_idx][1]
+                z = sats_info[s]['cbf'][time_idx][2]
+                delay = updated_latencies[s][time_idx]
+                vx = sats_info[s]['vel'][time_idx][0]
+                vy = sats_info[s]['vel'][time_idx][1]
+                vz = sats_info[s]['vel'][time_idx][2]
+                freq = 1622000000 # set frequency
+                dop = sum((sats_info[s]['vel'][time_idx] - velocity_vec)*(ue_cbf-sats_info[s]['cbf'][time_idx])*freq/(delay*light_speed*light_speed*1e3)) 
+        
+                # simulate random systematic error 
+                delay = delay * (1+ random.uniform(-0.05, 0.05)/100)
+                dop = dop * (1+ random.uniform(-0.05, 0.05)/100)
+                
+                if time_idx>0:
+                    trace_delta_delay_max.append([trace_delay_max[-1][0],trace_delay_max[-1][1],trace_delay_max[-1][2],x,y,z,delay-trace_delay_max[-1][3]])
+                trace_delay_max.append([x,y,z,delay])
+                trace_doppler_max.append([x,y,z,vx,vy,vz,freq,dop])
 
     trace_delay_max = pd.DataFrame(trace_delay_max, columns=['x','y','z','delay'])
     trace_delay_max.to_csv(f'examples/trace_delay_max_{ue_num}_interval_{interval}_samples_{samples}.csv', index=False)
@@ -172,6 +245,13 @@ def gen_trace(ue_loc_file, ue_num, interval, duration, tle_file, tle_type, sampl
     trace_delta_delay_max.to_csv(f'examples/trace_delta_delay_max_{ue_num}_interval_{interval}_samples_{samples}.csv', index=False)
     trace_doppler_max = pd.DataFrame(trace_doppler_max, columns=['x','y','z','vx','vy','vz','freq','doppler'])
     trace_doppler_max.to_csv(f'examples/trace_doppler_max_{ue_num}_interval_{interval}_samples_{samples}.csv', index=False)
+
+    trace_delay = pd.DataFrame(trace_delay, columns=['x','y','z','delay'])
+    trace_delay.to_csv(f'examples/trace_delay_{ue_num}_interval_{interval}_samples_{samples}.csv', index=False)
+    trace_delta_delay = pd.DataFrame(trace_delta_delay, columns=['x1','y1','z1','x2','y2','z2','delta'])
+    trace_delta_delay.to_csv(f'examples/trace_delta_delay_{ue_num}_interval_{interval}_samples_{samples}.csv', index=False)
+    trace_doppler = pd.DataFrame(trace_doppler, columns=['x','y','z','vx','vy','vz','freq','doppler'])
+    trace_doppler.to_csv(f'examples/trace_doppler_{ue_num}_interval_{interval}_samples_{samples}.csv', index=False)
 
         
 
